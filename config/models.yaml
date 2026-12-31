@@ -1,0 +1,90 @@
+# Every model this project may load, with the licence facts that decide whether a
+# commercial product can use it. rights.py reads this file and refuses anything
+# that is missing or marked "no".
+#
+# commercial: yes          free to use commercially
+#             conditional  allowed only while `condition` holds
+#             no           never load it in this project
+#
+# Checked 2026-12-31 against the linked licence pages. Recheck before launch.
+
+models:
+  irodori-tts-v5-small:
+    role: voice
+    source: https://huggingface.co/Aratako/Irodori-TTS-v5-Small
+    revision: 041d283300abd513046421c706165700e0b2c1dd
+    licence: MIT
+    commercial: "yes"
+    notes: Do not imitate real people. Output carries a SilentCipher watermark; leave it in.
+
+  qwen3-tts-voicedesign:
+    role: voice
+    source: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+    licence: Apache-2.0
+    commercial: "yes"
+    notes: Backup voice model.
+
+  flux2-klein-4b:
+    role: keyframe
+    source: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+    licence: Apache-2.0
+    commercial: "yes"
+    notes: The 4B model only. The 9B model has a different, non-commercial licence.
+
+  qwen-image-edit-2511:
+    role: keyframe
+    source: https://huggingface.co/Qwen/Qwen-Image-Edit-2511
+    licence: Apache-2.0
+    commercial: "yes"
+
+  ltx-2.5-distilled:
+    role: video
+    source: https://huggingface.co/Lightricks/LTX-2.5
+    licence: LTX-2.x Community License
+    licence_url: https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x
+    commercial: conditional
+    condition: yearly revenue under 10 million USD, counting affiliates
+    notes: >-
+      Output must be labelled as machine generated. Watermark and provenance
+      features must stay on. Outputs may not train models other than LTX derivatives.
+
+  animegen-i2v:
+    role: video
+    source: https://huggingface.co/aidealab/AnimeGen-I2V
+    licence: Apache-2.0
+    commercial: "yes"
+    notes: Silent video only. The publisher does not say what it was trained on.
+
+  manga-ocr:
+    role: ocr
+    source: https://huggingface.co/kha-white/manga-ocr-base
+    licence: Apache-2.0
+    commercial: "yes"
+
+  comic-text-and-bubble-detector:
+    role: detection
+    source: https://huggingface.co/ogkalu/comic-text-and-bubble-detector
+    licence: Apache-2.0
+    commercial: "yes"
+
+  # Kept here so that nobody adds them back by accident.
+  magi:
+    role: detection
+    source: https://github.com/ragavsachdeva/magi
+    licence: Academic and non-commercial use only
+    commercial: "no"
+
+  flux2-klein-9b:
+    role: keyframe
+    source: https://huggingface.co/black-forest-labs/FLUX.2-klein-9B
+    licence: FLUX Non-Commercial License
+    commercial: "no"
+
+  minimax-h3:
+    role: video
+    source: https://huggingface.co/MiniMaxAI/MiniMax-H3
+    licence: MiniMax H3 Community License
+    commercial: "no"
+    notes: >-
+      Section V.4 bars using or displaying outputs in the US, EU, UK and South
+      Korea, so clips could not be sold there.

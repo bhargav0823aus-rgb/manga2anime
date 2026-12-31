@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 0 review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f6f6f4, #17181a);
+    --card: light-dark(#ffffff, #222326);
+    --ink: light-dark(#1d1e20, #ececea);
+    --quiet: light-dark(#5d6066, #a4a7ad);
+    --line: light-dark(#d9dad6, #3a3c41);
+    --accent: light-dark(#0b6b61, #56c7b8);
+    --bad: light-dark(#a8322a, #f0948b);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, "Yu Gothic UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 48px 0 4px; }
+  h3 { font-size: 16px; margin: 0; }
+  p { margin: 0 0 12px; max-width: 70ch; }
+  .quiet { color: var(--quiet); }
+  .status { border-left: 4px solid var(--accent); padding: 8px 14px; background: var(--card); margin-top: 16px; }
+  .status.bad { border-color: var(--bad); }
+  .group { margin-top: 24px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); margin-top: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card.chosen { outline: 3px solid var(--accent); outline-offset: -1px; }
+  img, video { width: 100%; height: auto; display: block; border-radius: 4px; background: #000; }
+  audio { width: 100%; }
+  label { display: block; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--card); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .question { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .question div { display: flex; gap: 6px; flex: none; }
+  .question button { padding: 4px 12px; }
+  .question button.no { border-color: var(--bad); color: var(--bad); }
+  .question button.no[aria-pressed="true"] { background: var(--bad); color: var(--card); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phase 0 review</h1>
+  <p class="quiet">Your choices save as soon as you click.</p>
+  <div id="status" class="status" role="status"></div>
+  <div id="content"></div>
+</main>
+<script>
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(child => child !== null && child !== undefined));
+  return node;
+};
+let current;
+
+async function save(choice) {
+  const reply = await fetch("/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(choice) });
+  const body = await reply.json();
+  if (!reply.ok) { alert("That did not save: " + body.error); return; }
+  update(body);
+}
+
+const pressable = (text, pressed, action, className = "") => {
+  const button = el("button", { type: "button", textContent: text, className, onclick: action });
+  button.setAttribute("aria-pressed", pressed);
+  return button;
+};
+const labelled = (text, control) => el("label", {}, el("span", { className: "quiet", textContent: text }), control);
+
+function voiceSection(voices) {
+  const section = el("section", {}, el("h2", { textContent: "1. Voices" }),
+    el("p", { className: "quiet", textContent: "Pick one voice for each character. They will keep it in every scene." }));
+  for (const voice of voices) {
+    const grid = el("div", { className: "grid" });
+    for (const option of voice.options) {
+      const chosen = voice.chosen === option.number;
+      grid.append(el("div", { className: "card" + (chosen ? " chosen" : "") },
+        el("h3", { textContent: `Voice ${option.number + 1}` }),
+        ...option.lines.map((url, i) => url && labelled(`Test line${option.lines.length > 1 ? " " + (i + 1) : ""}`, el("audio", { controls: true, preload: "none", src: url }))),
+        labelled("Longer sample", el("audio", { controls: true, preload: "none", src: option.sample })),
+        pressable(chosen ? "Chosen" : "Use this voice", chosen, () => save({ kind: "voice", id: voice.id, value: option.number }))));
+    }
+    section.append(el("div", { className: "group" }, el("h3", { textContent: voice.name }),
+      ...voice.lines.map(line => el("p", { className: "quiet" }, el("span", { lang: "ja", textContent: line.text }), ` (${line.meaning})`)),
+      voice.options.length ? grid : el("p", { textContent: "No voices yet. Run: manga2anime voices" })));
+  }
+  return section;
+}
+
+function keyframeSection(keyframes) {
+  const section = el("section", {}, el("h2", { textContent: "2. First frames" }),
+    el("p", { className: "quiet", textContent: "Pick the picture each clip starts from. Check the face, the hands and that no text is left." }));
+  for (const item of keyframes) {
+    const grid = el("div", { className: "grid" });
+    if (item.panel) grid.append(el("div", { className: "card" }, el("h3", { textContent: "Original panel" }), el("img", { src: item.panel, alt: "The original manga panel" })));
+    item.options.forEach((option, i) => {
+      const chosen = item.chosen === option.file;
+      grid.append(el("div", { className: "card" + (chosen ? " chosen" : "") },
+        el("h3", { textContent: `Picture ${i + 1}` }),
+        el("a", { href: option.url, target: "_blank", title: "Open full size" }, el("img", { src: option.url, alt: `Coloured version ${i + 1}` })),
+        pressable(chosen ? "Chosen" : "Use this picture", chosen, () => save({ kind: "keyframe", id: item.shot, value: option.file }))));
+    });
+    section.append(el("div", { className: "group" }, el("h3", { textContent: item.title }), grid));
+  }
+  return section;
+}
+
+function takeSection(groups) {
+  const section = el("section", {}, el("h2", { textContent: "3. Finished clips" }));
+  if (!groups.some(group => group.takes.length)) {
+    section.append(el("p", { className: "quiet", textContent: "The clips appear here after the GPU run." }));
+    return section;
+  }
+  section.append(el("p", { className: "quiet", textContent: "Watch each clip with sound, then answer yes or no. A shot passes when one clip gets a yes to every question." }));
+  for (const group of groups) {
+    const grid = el("div", { className: "grid" });
+    group.takes.forEach((take, i) => {
+      const questions = Object.entries(group.questions).map(([key, text]) => {
+        const answer = value => save({ kind: "verdict", id: take.name, question: key, value });
+        return el("div", { className: "question" }, el("span", { textContent: text }),
+          el("div", {}, pressable("Yes", take.answers[key] === true, () => answer(true)), pressable("No", take.answers[key] === false, () => answer(false), "no")));
+      });
+      const video = el("video", { controls: true, loop: true, preload: "metadata", src: take.url });
+      video.dataset.key = take.name;
+      grid.append(el("div", { className: "card" }, el("h3", { textContent: `Clip ${i + 1}` }), video, ...questions));
+    });
+    const states = { pass: "passed", fail: "failed", undecided: "not decided yet" };
+    section.append(el("div", { className: "group" }, el("h3", { textContent: `${group.title} (${states[group.state]})` }),
+      group.line ? el("p", { className: "quiet" }, el("span", { lang: "ja", textContent: group.line }), ` (${group.meaning})`) : null, grid));
+  }
+  return section;
+}
+
+function update(state) {
+  // Keep videos where they were, so answering a question does not restart the clip.
+  const playing = new Map([...document.querySelectorAll("video")].map(v => [v.dataset.key, v]));
+  current = state;
+  const status = document.getElementById("status");
+  const messages = {
+    go: "Result: go. Both speaking shots have a clip that works.",
+    "no-go": "Result: no-go. At least one speaking shot failed in every clip, so we switch to the backup plan.",
+    undecided: state.missing.length ? "Still to choose: " + state.missing.join(", ") + "." : "All choices are made. Ready for the GPU run, or for judging clips if they are below.",
+  };
+  status.textContent = messages[state.decision];
+  status.className = "status" + (state.decision === "no-go" ? " bad" : "");
+  const top = scrollY;
+  document.getElementById("content").replaceChildren(voiceSection(state.voices), keyframeSection(state.keyframes), takeSection(state.takes));
+  for (const fresh of document.querySelectorAll("video")) {
+    const old = playing.get(fresh.dataset.key);
+    if (old && old.src === fresh.src) fresh.replaceWith(old);
+  }
+  scrollTo(0, top);
+}
+fetch("/state").then(reply => reply.json()).then(update);
+</script>
+</body>
+</html>

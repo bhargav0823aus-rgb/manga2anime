@@ -1,0 +1,168 @@
+{
+  "model": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "model_shift": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "model",
+        0
+      ],
+      "shift": 3.1
+    }
+  },
+  "model_ready": {
+    "class_type": "CFGNorm",
+    "inputs": {
+      "model": [
+        "model_shift",
+        0
+      ],
+      "strength": 1.0
+    }
+  },
+  "text_encoder": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "panel": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{panel}}"
+    }
+  },
+  "positive_text": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": [
+        "text_encoder",
+        0
+      ],
+      "prompt": "{{prompt}}",
+      "vae": [
+        "vae",
+        0
+      ],
+      "image1": [
+        "panel",
+        0
+      ]
+    }
+  },
+  "negative_text": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": [
+        "text_encoder",
+        0
+      ],
+      "prompt": "",
+      "vae": [
+        "vae",
+        0
+      ],
+      "image1": [
+        "panel",
+        0
+      ]
+    }
+  },
+  "positive": {
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "inputs": {
+      "conditioning": [
+        "positive_text",
+        0
+      ],
+      "reference_latents_method": "index_timestep_zero"
+    }
+  },
+  "negative": {
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "inputs": {
+      "conditioning": [
+        "negative_text",
+        0
+      ],
+      "reference_latents_method": "index_timestep_zero"
+    }
+  },
+  "start": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "panel",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    }
+  },
+  "sample": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "model_ready",
+        0
+      ],
+      "seed": "{{seed}}",
+      "steps": 40,
+      "cfg": 3.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "positive": [
+        "positive",
+        0
+      ],
+      "negative": [
+        "negative",
+        0
+      ],
+      "latent_image": [
+        "start",
+        0
+      ],
+      "denoise": 1.0
+    }
+  },
+  "image": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sample",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "image",
+        0
+      ],
+      "filename_prefix": "{{output}}"
+    }
+  }
+}

@@ -1,0 +1,409 @@
+{
+  "model": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{transformer}}",
+      "weight_dtype": "default"
+    }
+  },
+  "text_encoder": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "{{text_encoder}}",
+      "type": "ltxv",
+      "device": "default"
+    }
+  },
+  "video_vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "{{video_vae}}"
+    }
+  },
+  "audio_vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "{{audio_vae}}"
+    }
+  },
+  "upscaler": {
+    "class_type": "LatentUpscaleModelLoader",
+    "inputs": {
+      "model_name": "{{upscaler}}"
+    }
+  },
+  "keyframe": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{keyframe}}"
+    }
+  },
+  "positive_text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "text_encoder",
+        0
+      ],
+      "text": "{{prompt}}"
+    }
+  },
+  "negative_text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "text_encoder",
+        0
+      ],
+      "text": ""
+    }
+  },
+  "conditioning": {
+    "class_type": "LTXVConditioning",
+    "inputs": {
+      "positive": [
+        "positive_text",
+        0
+      ],
+      "negative": [
+        "negative_text",
+        0
+      ],
+      "frame_rate": "{{fps}}"
+    }
+  },
+  "keyframe_prepared": {
+    "class_type": "LTXVPreprocess",
+    "inputs": {
+      "image": [
+        "keyframe",
+        0
+      ],
+      "img_compression": 18
+    }
+  },
+  "empty_video": {
+    "class_type": "EmptyLTXVLatentVideo",
+    "inputs": {
+      "width": "{{half_width}}",
+      "height": "{{half_height}}",
+      "length": "{{frames}}",
+      "batch_size": 1
+    }
+  },
+  "start_from_keyframe": {
+    "class_type": "LTXVImgToVideoInplace",
+    "inputs": {
+      "vae": [
+        "video_vae",
+        0
+      ],
+      "image": [
+        "keyframe_prepared",
+        0
+      ],
+      "latent": [
+        "empty_video",
+        0
+      ],
+      "strength": 0.7,
+      "bypass": false
+    }
+  },
+  "voice": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "{{voice}}"
+    }
+  },
+  "voice_trimmed": {
+    "class_type": "TrimAudioDuration",
+    "inputs": {
+      "audio": [
+        "voice",
+        0
+      ],
+      "start_index": 0.0,
+      "duration": "{{seconds}}"
+    }
+  },
+  "voice_encoded": {
+    "class_type": "LTXVAudioVAEEncode",
+    "inputs": {
+      "audio": [
+        "voice_trimmed",
+        0
+      ],
+      "audio_vae": [
+        "audio_vae",
+        0
+      ]
+    }
+  },
+  "freeze": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "value": 0.0,
+      "width": 1024,
+      "height": 1024
+    }
+  },
+  "voice_frozen": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "samples": [
+        "voice_encoded",
+        0
+      ],
+      "mask": [
+        "freeze",
+        0
+      ]
+    }
+  },
+  "stage1_input": {
+    "class_type": "LTXVConcatAVLatent",
+    "inputs": {
+      "video_latent": [
+        "start_from_keyframe",
+        0
+      ],
+      "audio_latent": [
+        "voice_frozen",
+        0
+      ]
+    }
+  },
+  "stage1_noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": "{{seed}}"
+    }
+  },
+  "stage1_guider": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "model",
+        0
+      ],
+      "positive": [
+        "conditioning",
+        0
+      ],
+      "negative": [
+        "conditioning",
+        1
+      ],
+      "cfg": 1.0
+    }
+  },
+  "stage1_sampler": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "{{sampler}}"
+    }
+  },
+  "stage1_sigmas": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+    }
+  },
+  "stage1": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "stage1_noise",
+        0
+      ],
+      "guider": [
+        "stage1_guider",
+        0
+      ],
+      "sampler": [
+        "stage1_sampler",
+        0
+      ],
+      "sigmas": [
+        "stage1_sigmas",
+        0
+      ],
+      "latent_image": [
+        "stage1_input",
+        0
+      ]
+    }
+  },
+  "stage1_split": {
+    "class_type": "LTXVSeparateAVLatent",
+    "inputs": {
+      "av_latent": [
+        "stage1",
+        0
+      ]
+    }
+  },
+  "upscaled": {
+    "class_type": "LTXVLatentUpsampler",
+    "inputs": {
+      "samples": [
+        "stage1_split",
+        0
+      ],
+      "upscale_model": [
+        "upscaler",
+        0
+      ],
+      "vae": [
+        "video_vae",
+        0
+      ]
+    }
+  },
+  "stage2_keyframe": {
+    "class_type": "LTXVImgToVideoInplace",
+    "inputs": {
+      "vae": [
+        "video_vae",
+        0
+      ],
+      "image": [
+        "keyframe",
+        0
+      ],
+      "latent": [
+        "upscaled",
+        0
+      ],
+      "strength": 1.0,
+      "bypass": false
+    }
+  },
+  "stage2_input": {
+    "class_type": "LTXVConcatAVLatent",
+    "inputs": {
+      "video_latent": [
+        "stage2_keyframe",
+        0
+      ],
+      "audio_latent": [
+        "voice_frozen",
+        0
+      ]
+    }
+  },
+  "stage2_noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": "{{seed}}"
+    }
+  },
+  "stage2_guider": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "model",
+        0
+      ],
+      "positive": [
+        "conditioning",
+        0
+      ],
+      "negative": [
+        "conditioning",
+        1
+      ],
+      "cfg": 1.0
+    }
+  },
+  "stage2_sampler": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "stage2_sigmas": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "0.909375, 0.725, 0.421875, 0.0"
+    }
+  },
+  "stage2": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "stage2_noise",
+        0
+      ],
+      "guider": [
+        "stage2_guider",
+        0
+      ],
+      "sampler": [
+        "stage2_sampler",
+        0
+      ],
+      "sigmas": [
+        "stage2_sigmas",
+        0
+      ],
+      "latent_image": [
+        "stage2_input",
+        0
+      ]
+    }
+  },
+  "stage2_split": {
+    "class_type": "LTXVSeparateAVLatent",
+    "inputs": {
+      "av_latent": [
+        "stage2",
+        0
+      ]
+    }
+  },
+  "frames": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "stage2_split",
+        0
+      ],
+      "vae": [
+        "video_vae",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 128,
+      "temporal_overlap": 32
+    }
+  },
+  "video": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "frames",
+        0
+      ],
+      "fps": "{{fps}}",
+      "audio": [
+        "voice_trimmed",
+        0
+      ]
+    }
+  },
+  "save": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "video",
+        0
+      ],
+      "filename_prefix": "{{output}}",
+      "format": "mp4",
+      "format.codec": "h264"
+    }
+  }
+}

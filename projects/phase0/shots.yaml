@@ -1,0 +1,101 @@
+# Phase 0 test shots. The spoken lines are written for this test, not taken from the manga.
+# Each one has a pause in the middle and sounds that close the lips (ma, ba, bo), so it is
+# easy to see whether the mouth really follows the voice.
+
+seeds: [11, 22, 33, 44]
+
+characters:
+  saito:
+    name: Saitō (斉藤)
+    look: >-
+      young Japanese man, short straight black hair with a fringe, dark brown eyes,
+      light skin, white doctor's coat, white shirt, dark navy patterned tie
+    voice: 20代前半の若い男性の声。落ち着いた中音域で、男性らしく澄んだ声質。まっすぐで誠実な響き。
+    voice_style: 誠実で前向きな話し方。少し緊張感があり、言葉に力がこもっている。
+    voice_seed: 1201
+  dekune:
+    name: Dekune (出久根)
+    look: >-
+      tall broad young Japanese man, very short black hair, heavy half-closed eyes,
+      light skin, white doctor's coat, white shirt, dark red striped tie
+    voice: 20代後半の男性の声。低くて太く、少しかすれた声質で、けだるく落ち着いた響き。
+    voice_style: けだるそうで、ぶっきらぼうな話し方。低い声でゆっくりと話す。
+    voice_seed: 1202
+
+shots:
+  - id: shot1_closeup
+    title: "Shot 1: close-up"
+    kind: on_screen
+    panel:
+      pdf: source/bj001/001bj.pdf
+      page: 12
+      box: [0.1273, 0.0000, 0.8734, 0.2900]  # exactly 16:9, so nothing has to be invented
+    cast:
+      saito: the man
+    keyframe_prompt: >-
+      Turn this black and white manga panel into a full colour anime film frame.
+      Remove both speech bubbles, all text and the small motion marks, and fill those
+      areas with a plain pale grey-blue hospital corridor wall.
+      Keep the man's face, expression, hairstyle, pose and line art exactly the same.
+    video_prompt: >-
+      2D anime, hand-drawn cel animation with clean line art and flat colours.
+      A close-up of a young doctor with short black hair in a white coat, facing the
+      camera. He speaks with determination, pauses, then speaks again more forcefully.
+      His mouth opens and closes with the words and stays shut in the pause. He blinks
+      once and his brows tighten. The camera is still.
+    line:
+      speaker: saito
+      text: まだ、あきらめません。ぼくが、かならず助けます！
+      meaning: I'm not giving up yet. I will save them, no matter what!
+      tagged_text: "[determined, tense]まだ、あきらめません。[long pause][firm, loud]ぼくが、かならず助けます！"
+      style: 強い決意をこめて、はっきりと話す。最初は抑えめで、後半は力強い。
+
+  - id: shot2_twoshot
+    title: "Shot 2: two people"
+    kind: on_screen
+    panel:
+      pdf: source/bj001/001bj.pdf
+      page: 78
+      box: [0.2546, 0.4410, 0.7185, 0.6215]  # just the two men, also 16:9
+    cast:
+      saito: the shorter man on the left
+      dekune: the tall man on the right
+    keyframe_prompt: >-
+      Turn this black and white manga panel into a full colour anime film frame.
+      The background is a pale grey-blue hospital corridor.
+      Keep both men's faces, expressions, hairstyles, poses and line art exactly the same.
+    video_prompt: >-
+      2D anime, hand-drawn cel animation with clean line art and flat colours.
+      Two young doctors in white coats stand side by side. The tall man on the right
+      speaks in a dry, tired voice, pauses, then speaks again. Only the tall man's mouth
+      moves. The shorter man on the left keeps his mouth closed, listens and blinks.
+      The camera is still.
+    line:
+      speaker: dekune
+      text: おまえ、また寝てないのか。ばかだな、倒れるぞ。
+      meaning: You haven't slept again, have you? You idiot, you're going to collapse.
+      tagged_text: "[weary, deadpan]おまえ、また寝てないのか。[long pause][gruff, low]ばかだな、倒れるぞ。"
+      style: けだるそうに、低い声でぼそっと話す。少しあきれているが、心配もしている。
+
+  - id: shot3_action
+    title: "Shot 3: action"
+    kind: action
+    panel:
+      pdf: source/bj001/001bj.pdf
+      page: 10
+      box: [0.0, 0.6085, 0.5085, 1.0]  # tall panel: tests extending to widescreen
+      place_x: 0.75  # leave more room on the left, where he is heading
+    keyframe_prompt: >-
+      Turn this black and white manga panel into a full colour anime film frame at dusk.
+      The flat grey areas at the left and right are empty: continue the hedge, the pale
+      wall and the road into them so the street fills the whole wide frame.
+      Remove the two white caption boxes and all text, and fill those areas with the
+      hedge, the pale wall and the grey road.
+      Keep the cyclist, his grey suit, the bicycle, the pose and the line art exactly the same.
+    video_prompt: >-
+      2D anime, hand-drawn cel animation with clean line art and flat colours.
+      Side view of a young man in a grey suit cycling fast from right to left along a
+      street with a hedge and a pale wall. His legs pedal, the wheels spin and his jacket
+      flaps. The camera tracks beside him and the wall slides past.
+      Sound of bicycle chain clicking, tyres on asphalt and wind. No speech, no music.
+    seconds: 5

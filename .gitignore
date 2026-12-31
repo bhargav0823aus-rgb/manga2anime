@@ -1,0 +1,23 @@
+# secrets
+.env
+# environments and third-party code
+.venv/
+external/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# manga pages, generated media and weights never go in git
+# private tests use material we have no licence for, so the whole folder stays out
+projects/*private*/
+projects/*/source/
+projects/*/panels/
+projects/*/voices/
+projects/*/keyframes/
+projects/*/takes/
+projects/*/rig/
+projects/*/preview/
+*.safetensors
+*.gguf
+*.onnx
+*.zip
+*.pdf
